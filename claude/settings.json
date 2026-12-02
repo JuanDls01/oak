@@ -8,6 +8,10 @@
           {
             "type": "command",
             "command": "~/.claude/hooks/block-coauthor.sh"
+          },
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/heavy-gate-hook.sh"
           }
         ]
       },

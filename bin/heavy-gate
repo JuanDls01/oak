@@ -1,0 +1,141 @@
+#!/bin/bash
+# heavy-gate: machine-wide queue for heavy commands (tests, typecheck, builds, installs).
+#
+#   heavy-gate <command> [args...]
+#
+# Waits for one of HEAVY_GATE_SLOTS slots, runs the command with `nice`, and frees the slot
+# when it ends. A new job only starts next to others if free memory is above
+# HEAVY_GATE_MIN_FREE % and macOS reports no thermal warning; alone it always starts.
+# While jobs run, if free memory drops below HEAVY_GATE_KILL_FREE %, the gated job using the
+# most memory is killed (exit 137) so the machine does not panic.
+#
+# The Claude Code hook ~/.claude/hooks/heavy-gate-hook.sh makes agents use it, and the
+# repos' lefthook pre-push runs typecheck through it when it is on PATH.
+
+STATE=${HEAVY_GATE_DIR:-$HOME/.cache/heavy-gate}
+SLOTS=${HEAVY_GATE_SLOTS:-2}
+MIN_FREE=${HEAVY_GATE_MIN_FREE:-25}
+KILL_FREE=${HEAVY_GATE_KILL_FREE:-8}
+MAX_WAIT=${HEAVY_GATE_MAX_WAIT:-1800}
+
+if [ $# -eq 0 ]; then
+  echo "usage: heavy-gate <command> [args...]" >&2
+  exit 64
+fi
+
+# Nested call (a gated script that runs another gated command): the outer slot covers it.
+if [ -n "${HEAVY_GATE_ACTIVE-}" ]; then
+  exec "$@"
+fi
+
+mkdir -p "$STATE"
+
+free_pct() { sysctl -n kern.memorystatus_level 2>/dev/null || echo 100; }
+thermal_warning() { pmset -g therm 2>/dev/null | grep -qi 'warning level set'; }
+
+slot_alive() { # $1 = slot dir
+  local pid
+  pid=$(cat "$1/pid" 2>/dev/null)
+  if [ -n "$pid" ]; then
+    kill -0 "$pid" 2>/dev/null
+    return
+  fi
+  # Slot taken but pid not written yet: alive unless it has been like that for a minute.
+  [ -n "$(find "$1" -maxdepth 0 -mmin -1 2>/dev/null)" ]
+}
+
+busy_slots() {
+  local n=0 d
+  for d in "$STATE"/slot.*; do
+    [ -d "$d" ] || continue
+    if slot_alive "$d"; then n=$((n + 1)); else rm -rf "$d"; fi
+  done
+  echo "$n"
+}
+
+slot=""
+release() { [ -n "$slot" ] && rm -rf "$slot"; slot=""; }
+
+start=$(date +%s)
+announced=""
+while :; do
+  others=$(busy_slots)
+  if [ "$others" -lt "$SLOTS" ]; then
+    if [ "$others" -eq 0 ] || { [ "$(free_pct)" -ge "$MIN_FREE" ] && ! thermal_warning; }; then
+      i=1
+      while [ "$i" -le "$SLOTS" ]; do
+        if mkdir "$STATE/slot.$i" 2>/dev/null; then
+          slot="$STATE/slot.$i"
+          echo $$ >"$slot/pid"
+          break
+        fi
+        i=$((i + 1))
+      done
+      [ -n "$slot" ] && break
+    fi
+  fi
+  if [ -z "$announced" ]; then
+    echo "heavy-gate: waiting for a slot ($others running, $(free_pct)% memory free): $*" >&2
+    announced=1
+  fi
+  if [ $(($(date +%s) - start)) -ge "$MAX_WAIT" ]; then
+    echo "heavy-gate: waited ${MAX_WAIT}s without a slot; giving up. Try again later." >&2
+    exit 75
+  fi
+  sleep 3
+done
+[ -n "$announced" ] && echo "heavy-gate: slot acquired after $(($(date +%s) - start))s" >&2
+
+child=""
+monitor=""
+cleanup() {
+  [ -n "$monitor" ] && kill "$monitor" 2>/dev/null
+  if [ -n "$child" ] && kill -0 "$child" 2>/dev/null; then
+    kill -TERM -"$child" 2>/dev/null || kill -TERM "$child" 2>/dev/null
+  fi
+  release
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# Job control puts the command in its own process group, so killing it takes its workers too.
+set -m
+HEAVY_GATE_ACTIVE=1 nice -n 10 "$@" &
+child=$!
+set +m
+echo "$child" >"$slot/child"
+
+# Memory guard: kill the heaviest gated job (by RSS of its process group) when memory runs out.
+(
+  while kill -0 "$child" 2>/dev/null; do
+    sleep 5
+    free=$(free_pct)
+    [ "$free" -ge "$KILL_FREE" ] && continue
+    lock="$STATE/killing"
+    if [ -d "$lock" ] && [ -n "$(find "$lock" -maxdepth 0 -mmin -1 2>/dev/null)" ]; then continue; fi
+    rm -rf "$lock"
+    mkdir "$lock" 2>/dev/null || continue
+    victim="" victim_rss=0 victim_slot=""
+    for d in "$STATE"/slot.*; do
+      pg=$(cat "$d/child" 2>/dev/null) || continue
+      rss=$(ps -A -o pgid=,rss= | awk -v g="$pg" '$1 == g { s += $2 } END { print s + 0 }')
+      if [ "$rss" -gt "$victim_rss" ]; then victim=$pg victim_rss=$rss victim_slot=$d; fi
+    done
+    if [ -n "$victim" ]; then
+      echo "$free" >"$victim_slot/killed"
+      kill -TERM -"$victim" 2>/dev/null
+      sleep 5
+      kill -KILL -"$victim" 2>/dev/null
+    fi
+  done
+) &
+monitor=$!
+
+wait "$child"
+status=$?
+if [ -f "$slot/killed" ]; then
+  echo "heavy-gate: killed because free memory fell to $(cat "$slot/killed")%. Re-run it when fewer jobs are running." >&2
+  status=137
+fi
+exit "$status"
