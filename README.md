@@ -78,6 +78,11 @@ Repos are grouped by context, not just personal-vs-work:
 
 Each gets its own `includeIf "gitdir:"` block in `git/.gitconfig`, so no manual `git config user.email` juggling between projects. Starting at a new company: add `~/code/{company}/`, a `git/.gitconfig-{company}` file with that identity, symlink it in `step_symlinks` (`install.sh`), and an `includeIf` block pointing at it.
 
+## Agent instructions
+
+- **`claude/CLAUDE.md`**: rules every agent follows. Linked as `~/.claude/CLAUDE.md` (Claude Code, also read by Grok) and `~/.codex/AGENTS.md` (Codex).
+- **`claude/skills/orquestar/`**: how a coordinator session runs Orca workers: task size, model choice, review flow and results log. The log itself stays local in `~/.claude/agent-log/`.
+
 ## Claude Code config
 
 `claude/settings.json` wires up:
