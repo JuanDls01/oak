@@ -63,6 +63,10 @@ El spec del reviewer acota qué leer: deja afuera lockfiles y archivos generados
 
 Si hay un componente nuevo con contenido variable en una tarea mediana o delicada, el spec del reviewer suma "leé `.agents/skills/break/SKILL.md` y seguilo". Sus resultados van al informe, no al PR.
 
+## Contexto
+
+Claude compacta solo al 40% de 1M, unos 400k tokens (`~/.claude/settings.json`). A los workers de Grok y Codex los compactás vos al llegar al 60% de su ventana: que commiteen lo hecho y después `/compact` con qué conservar, sin esperar a que Juan lo pida.
+
 ## Si un worker se traba
 
 - **`agent_prompt_stalled`:** la CLI se actualizó al arrancar y el prompt quedó sin enviar. `orca terminal send --terminal <handle> --text "" --enter`, sin reintentar `worker-start`. Si después rechaza el `worker_done`, verificar el trabajo y cerrar con `task-update --status completed` y `worker-release`.
