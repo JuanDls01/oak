@@ -23,7 +23,7 @@ Para la mecánica de los comandos, leé primero `orca skills get orchestration`.
 | --- | --- | --- |
 | Chica | Un tema, hasta unos 10 archivos, sin pantallas nuevas | Vos, leyendo el diff |
 | Mediana | El resto | Un reviewer, leyendo el diff |
-| Delicada | Permisos, migraciones o plata, aunque sean dos líneas | Un reviewer que además prueba el flujo |
+| Delicada | Permisos, migraciones o plata, aunque sean dos líneas | Un reviewer que además prueba lo que el implementador no haya probado |
 
 ## Modelo
 
@@ -34,7 +34,7 @@ Para la mecánica de los comandos, leé primero `orca skills get orchestration`.
 | UI e imágenes | `codex` | `gpt-6.3-astra` |
 
 - **Review:** siempre otro modelo que el que implementó. Grok por defecto, Sonnet si implementó Grok. Codex para tareas delicadas y para UI ajena; si la hizo Codex, Sonnet.
-- **Effort:** `medium`; `high` para reviews, tareas delicadas y variantes de diseño.
+- **Effort:** `medium`. En Sonnet y Grok, `high` para reviews, tareas delicadas y variantes de diseño. En Codex, siempre `medium`; `high` solo si Juan lo pide, porque gasta mucha cuota.
 - Opus y Fable solo si Juan los pide. Haiku se traba pidiendo permisos.
 - Si un modelo no alcanza, escalar y avisar.
 
@@ -50,6 +50,8 @@ Para la mecánica de los comandos, leé primero `orca skills get orchestration`.
 8. **Cerrar:** gestor de tareas, dev servers de los workers y [registro](references/log.md).
 
 Cada spec lleva alcance, evidencia esperada, decisiones textuales de Juan y "leé `~/.claude/skills/orquestar/references/worker-rules.md`". Si hay mock, es referencia de layout e interacción; colores y tokens salen del repo.
+
+El spec del reviewer acota qué leer: deja afuera lockfiles y archivos generados, y lista lo que el implementador ya verificó para que no lo repita.
 
 Si hay un componente nuevo con contenido variable en una tarea mediana o delicada, el spec del reviewer suma "leé `.agents/skills/break/SKILL.md` y seguilo". Sus resultados van al informe, no al PR.
 
