@@ -27,15 +27,23 @@ Para la mecánica de los comandos, leé primero `orca skills get orchestration`.
 
 ## Modelo
 
-| Trabajo | `--agent` | `--model` |
+| Trabajo | Programa | Revisa |
 | --- | --- | --- |
-| Tarea chica sin UI, investigación, búsqueda en X | `grok` | `grok-4.7` |
-| Lógica y backend | `claude` | `sonnet` |
-| UI e imágenes | `codex` | `gpt-6.3-astra` |
+| Lógica, backend, investigación, búsqueda en X | Grok `high` | Codex Sol `medium` |
+| UI e imágenes | Codex Sol `medium` | Grok `high` |
+| Delicada: plata, permisos, migraciones | Sonnet `high` | Grok `high` |
 
-- **Review:** siempre otro modelo que el que implementó. Grok por defecto, Sonnet si implementó Grok. Codex para tareas delicadas y para UI ajena; si la hizo Codex, Sonnet.
-- **Effort:** `medium`. En Sonnet y Grok, `high` para reviews, tareas delicadas y variantes de diseño. En Codex, siempre `medium`; `high` solo si Juan lo pide, porque gasta mucha cuota.
-- Opus y Fable solo si Juan los pide. Haiku se traba pidiendo permisos.
+| Modelo | `--agent` | `--model` |
+| --- | --- | --- |
+| Grok | `grok` | `grok-4.7` |
+| Codex Sol | `codex` | `gpt-6.2-sol` |
+| Sonnet | `claude` | `sonnet` |
+
+- **Review:** siempre otro modelo que el que implementó.
+- **Cuota:** desde enero de 2027 Juan tiene Claude Pro, así que Claude queda para coordinar y para lo delicado. Se coordina con Opus (Juan, 31/12/2026); no sugerir pasar a Sonnet.
+- **Astra** (`gpt-6.3-astra`) solo con OK de Juan para esa tarea, y nunca en `high` salvo que lo pida: gasta muchísima cuota.
+- **A prueba:** en las próximas 5 tareas, anotar en el registro errores graves, vueltas y cuota gastada. Si las pantallas de Sol no convencen, proponer `gpt-6.1-terra`.
+- Como workers, Opus y Fable solo si Juan los pide. Haiku se traba pidiendo permisos.
 - Si un modelo no alcanza, escalar y avisar.
 
 ## Recorrido
