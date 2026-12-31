@@ -44,7 +44,7 @@ Para la mecánica de los comandos, leé primero `orca skills get orchestration`.
 2. **Cortar el turno** después de reportar el estado. Orca o Juan avisan cuando hay novedades.
 3. **Mostrarle la UI a Juan** antes del review, si el cambio es visible: URL local y captura. Sus ajustes vuelven al implementador, y lo que aprueba queda congelado.
 4. **Revisar** según el tamaño. Contrastar cada hallazgo con el código y descartar los falsos.
-5. **Corregir** con el mismo implementador, por `send`. Lo que cambie algo aprobado por Juan lo decide él.
+5. **Corregir** con el mismo implementador, por `send`, mirando antes su contexto: si pasa del 50%, va un fixer nuevo con las rutas a los informes. Lo que cambie algo aprobado por Juan lo decide él.
 6. **Sacar las capturas** una sola vez, con el código terminado: [captures.md](references/captures.md).
 7. **Pasar el PR de draft a listo**, que es lo que dispara el CI. Antes, chequear la base con `git merge-base --is-ancestor`.
 8. **Cerrar:** gestor de tareas, dev servers de los workers y [registro](references/log.md).
