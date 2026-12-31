@@ -8,6 +8,13 @@ if [ -z "$input" ]; then
     exit 0
 fi
 
+# Orca instala su propio statusLine para leer los rate limits; le
+# reenviamos el payload en segundo plano para no perder esa integración.
+orca_statusline="$HOME/.orca/agent-hooks/claude-statusline.sh"
+if [ -x "$orca_statusline" ]; then
+    (printf '%s' "$input" | /bin/sh "$orca_statusline" >/dev/null 2>&1 &)
+fi
+
 # ── Colors ──────────────────────────────────────────────
 blue='\033[38;2;0;153;255m'
 orange='\033[38;2;255;176;85m'
